@@ -1,0 +1,53 @@
+<html>
+    <head>
+        <title>2D Sierpinski Carpet</title>
+        <script id="vertex-shader" type="x-shader/x-vertex">
+            attribute vec4 vPosition;
+
+            void main(){
+                gl_Position = vPosition;
+            }
+        </script>
+        <script id="fragment-shader" type="x-shader/x-fragment">
+            precision mediump float;
+
+            uniform vec4 color;
+
+            void main(){
+                gl_FragColor = color;
+            }
+        </script>
+        <script src="./webgl-utils.js"></script>
+        <script src="./MV.js"></script>
+        <script src="./initShader.js"></script>
+        <script src="./square.js"></script>
+    </head>
+    
+    <body>
+        <div class="slidecontainer">
+            divide Number 0 
+            <input type="range" min="0" max="6" value="0" class="slider" id="divideSlider">
+             6
+        </div>
+
+        <div class="slidecontainer">
+            red 0 
+            <input type="range" min="0" max="255" value="255" class="slider" id="redSlider">
+             255
+        </div>
+
+        <div class="slidecontainer">
+            green 0 
+            <input type="range" min="0" max="255" value="0" class="slider" id="greenSlider">
+             255
+        </div>
+
+        <div class="slidecontainer">
+            blue 0 
+            <input type="range" min="0" max="255" value="0" class="slider" id="blueSlider">
+             255
+        </div>
+
+        <canvas id="gl-canvas" width="512" height="512"></canvas>
+    </body>
+</html>
