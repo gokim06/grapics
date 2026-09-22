@@ -83,27 +83,41 @@ function divideRectangle(a, b, c, d, divTarget){
 
     divTarget--;
 
-    let aab = mix(a, b, 1 / 3);
-    let aad = mix(a, d, 1 / 3);
-    let aac = mix(a, c, 1 / 3);
-    let bba = mix(b, a, 1 / 3);
-    let bbc = mix(b, c, 1 / 3);
-    let bbd = mix(b, d, 1 / 3);
-    let ccb = mix(c, b, 1 / 3);
-    let ccd = mix(c, d, 1 / 3);
-    let cca = mix(c, a, 1 / 3);
-    let ddc = mix(d, c, 1 / 3);
-    let dda = mix(d, a, 1 / 3);
-    let ddb = mix(d, b, 1 / 3);
+    // let aab = mix(a, b, 1 / 3);
+    // let aad = mix(a, d, 1 / 3);
+    // let aac = mix(a, c, 1 / 3);
+    // let bba = mix(b, a, 1 / 3);
+    // let bbc = mix(b, c, 1 / 3);
+    // let bbd = mix(b, d, 1 / 3);
+    // let ccb = mix(c, b, 1 / 3);
+    // let ccd = mix(c, d, 1 / 3);
+    // let cca = mix(c, a, 1 / 3);
+    // let ddc = mix(d, c, 1 / 3);
+    // let dda = mix(d, a, 1 / 3);
+    // let ddb = mix(d, b, 1 / 3);
 
-    divideRectangle(a, aab, aac, aad, divTarget);
-    divideRectangle(aad, aac, ddb, dda, divTarget);
-    divideRectangle(dda, ddb, ddc, d, divTarget);
-    divideRectangle(ddb, cca, ccd, ddc, divTarget);
-    divideRectangle(cca, ccb, c, ccd, divTarget);
-    divideRectangle(bbd, bbc, ccb, cca, divTarget);
-    divideRectangle(bba, b, bbc, bbd, divTarget);
-    divideRectangle(aab, bba, bbd, aac, divTarget);
+    // divideRectangle(a, aab, aac, aad, divTarget);
+    // divideRectangle(aad, aac, ddb, dda, divTarget);
+    // divideRectangle(dda, ddb, ddc, d, divTarget);
+    // divideRectangle(ddb, cca, ccd, ddc, divTarget);
+    // divideRectangle(cca, ccb, c, ccd, divTarget);
+    // divideRectangle(bbd, bbc, ccb, cca, divTarget);
+    // divideRectangle(bba, b, bbc, bbd, divTarget);
+    // divideRectangle(aab, bba, bbd, aac, divTarget);
+
+    let dy = (a[1] - b[1]) / 3;
+    let dx = (d[0] - a[0]) / 3;
+
+    for(let i = 0; i < 3; i++){
+        for(let j = 0; j < 3; j++){
+            if(i == 1 && j == 1) continue;
+            let nxtA = vec2(a[0] + dx * j, a[1] - dy * i);
+            let nxtB = vec2(a[0] + dx * j, a[1] - dy * (i + 1));
+            let nxtC = vec2(a[0] + dx * (j + 1), a[1] - dy * (i + 1));
+            let nxtD = vec2(a[0] + dx * (j + 1), a[1] - dy * i);
+            divideRectangle(nxtA, nxtB, nxtC, nxtD, divTarget);
+        }
+    }
 }
 
 function render(){
