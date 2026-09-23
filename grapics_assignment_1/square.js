@@ -83,6 +83,8 @@ function divideRectangle(a, b, c, d, divTarget){
 
     divTarget--;
 
+    //Legacy logic
+
     // let aab = mix(a, b, 1 / 3);
     // let aad = mix(a, d, 1 / 3);
     // let aac = mix(a, c, 1 / 3);
