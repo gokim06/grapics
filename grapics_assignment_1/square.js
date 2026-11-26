@@ -16,7 +16,7 @@ window.onload = function init(){
     
     //canvas init
     gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.clearColor(1.0, 1.0, 1.0, 1.0)
+    gl.clearColor(1.0, 0.0, 0.0, 1.0)
 
     let program = initShaders(gl, "vertex-shader", "fragment-shader")
     gl.useProgram(program);
@@ -72,12 +72,13 @@ function changeColor(event, program){
 }
 
 function divideRectangle(a, b, c, d, divTarget){
-    if(divTarget == 0){
-        console.log("find (" + a[0] + ", " + a[1] + ") "+"(" + b[0] + ", " + b[1] + ") "+"(" + c[0] + ", " + c[1] + ") "+"(" + d[0] + ", " + d[1] + ") ");
-        points.push(a, b, c);
-        points.push(a, c, d);
-        return;
-    }
+    // if(divTarget == 0){
+    //     console.log("find (" + a[0] + ", " + a[1] + ") "+"(" + b[0] + ", " + b[1] + ") "+"(" + c[0] + ", " + c[1] + ") "+"(" + d[0] + ", " + d[1] + ") ");
+    //     points.push(a, b, c);
+    //     points.push(a, c, d);
+    //     return;
+    // }
+    if(divTarget == 0) return;
 
     console.log("(" + a[0] + ", " + a[1] + ") "+"(" + b[0] + ", " + b[1] + ") "+"(" + c[0] + ", " + c[1] + ") "+"(" + d[0] + ", " + d[1] + ") ");
 
@@ -112,11 +113,16 @@ function divideRectangle(a, b, c, d, divTarget){
 
     for(let i = 0; i < 3; i++){
         for(let j = 0; j < 3; j++){
-            if(i == 1 && j == 1) continue;
+            
             let nxtA = vec2(a[0] + dx * j, a[1] - dy * i);
             let nxtB = vec2(a[0] + dx * j, a[1] - dy * (i + 1));
             let nxtC = vec2(a[0] + dx * (j + 1), a[1] - dy * (i + 1));
             let nxtD = vec2(a[0] + dx * (j + 1), a[1] - dy * i);
+            if(i == 1 && j == 1){
+                points.push(nxtA, nxtB, nxtC);
+                points.push(nxtA, nxtC, nxtD);
+                continue;
+            }
             divideRectangle(nxtA, nxtB, nxtC, nxtD, divTarget);
         }
     }
