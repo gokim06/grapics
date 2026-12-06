@@ -1,0 +1,84 @@
+<html>
+    <head>
+        <title>Sloar System</title>
+        <script id="vertex-shader" type="x-shader/x-vertex">
+            attribute vec4 vPosition;
+            attribute vec4 vNormal;
+            attribute vec4 vColor;
+
+            varying vec4 fColor;
+
+            uniform vec4 lightPosition, lightAmbient, lightDiffuse, lightSpecular;
+            uniform mat4 modelViewMatrix;
+            uniform mat4 projectionMatrix;
+            uniform mat3 normalMatrix;
+            uniform float shininess;
+
+            uniform vec4 occluders[8];
+            uniform int index;
+
+            float shadowFactor(vec3 P, vec3 center, vec3 lightPos) {
+                vec3 dir = normalize(lightPos - center);   // 행성 전체에 같은 방향
+                float dist = dot(lightPos - P, dir);       // 이 방향으로 잰 태양까지 거리
+                float result = 1.0;
+
+                for (int i = 0; i < 8; i++) {
+                    if (i == index) continue;
+
+                    vec3 toCenter = occluders[i].xyz - P;
+                    float t = dot(toCenter, dir);
+                    if (t <= 0.0 || t >= dist) continue;
+
+                    float d = length(toCenter - t * dir);
+                    float r = occluders[i].w;
+                    result *= smoothstep(0.9 * r, 1.1 * r, d);
+                }
+                return result;
+            }
+
+            void main(){
+                vec3 pos = (modelViewMatrix * vPosition).xyz;
+                vec3 center = (modelViewMatrix * vec4(0, 0, 0, 1)).xyz;
+                vec3 light = lightPosition.xyz;
+                vec3 L = normalize(light - pos);
+                vec3 E = normalize(-pos);
+                vec3 H = normalize(L + E);
+                vec3 N = normalize(normalMatrix * vNormal.xyz);
+
+                vec4 ambient = lightAmbient * vColor;
+                vec4 diffuse = lightDiffuse * vColor * max(dot(L, N), 0.0);
+                vec4 specular = lightSpecular * vColor * pow(max(dot(H, N), 0.0), shininess);
+                if(dot(L, N) < 0.0) specular = vec4(0.0, 0.0, 0.0, 1.0);
+                
+                gl_Position = projectionMatrix * modelViewMatrix * vPosition;
+
+                float s = shadowFactor(pos, center, light);
+                fColor = ambient + s * (diffuse + specular);
+                fColor.a = 1.0;
+            }
+        </script>
+
+        <script id="fragment-shader" type="x-shader/x-fragment">
+            precision mediump float;
+
+            varying vec4 fColor;
+
+            void main(){
+                gl_FragColor = fColor;
+            }
+
+        </script>
+
+        <script src="../library/webgl-utils.js"></script>
+        <script src="../library/MV.js"></script>
+        <script src="../library/initShader.js"></script>
+        <script src="elevation.js"></script>
+        <script src="elevation_mars.js"></script>
+        <script src="elevation_venus.js"></script>
+        <script src="elevation_mercury.js"></script>
+        <script src="SolarSystem.js"></script>
+    </head>
+    <body>
+        <canvas id="gl-canvas" width="512" height="512"></canvas>
+    </body>
+</html>

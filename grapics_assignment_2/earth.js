@@ -8,7 +8,6 @@ let index = 0;
 let pointsArray = [];
 let normalsArray = [];
 
-
 let near = -10;
 let far = 10;
 let radius = 1.5;
@@ -109,7 +108,6 @@ window.onload = function init() {
     let ambientProduct = mult(lightAmbient, materialAmbient);
     let diffuseProduct = mult(lightDiffuse, materialDiffuse);
     let specularProduct = mult(lightSpecular, materialSpecular);
-
 
     sphere(72, 72);
 
