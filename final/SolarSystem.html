@@ -44,6 +44,7 @@
                 vec3 E = normalize(-pos);
                 vec3 H = normalize(L + E);
                 vec3 N = normalize(normalMatrix * vNormal.xyz);
+                if (dot(N, E) < 0.0) N = -N;
 
                 vec4 ambient = lightAmbient * vColor;
                 vec4 diffuse = lightDiffuse * vColor * max(dot(L, N), 0.0);
@@ -54,7 +55,7 @@
 
                 float s = shadowFactor(pos, center, light);
                 fColor = ambient + s * (diffuse + specular);
-                fColor.a = 1.0;
+                fColor.a = vColor.a;
             }
         </script>
 
@@ -64,6 +65,7 @@
             varying vec4 fColor;
 
             void main(){
+                if(fColor.a < 0.5) discard;
                 gl_FragColor = fColor;
             }
 

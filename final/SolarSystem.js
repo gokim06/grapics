@@ -33,6 +33,37 @@ let neptuneBands = [
         [-90, deep], [-60, blue], [-40, deep], [-15, blue], [30, blue], [90, deep]
     ];
 
+let none = vec4(0, 0, 0, 0);
+
+let ringBands = {
+    saturn: {
+        inner: 1.24, outer: 2.27,
+        bands: [
+            [1.24, none], [1.25, vec4(0.35, 0.32, 0.28, 1.0)], [1.5, vec4(0.45, 0.41, 0.35, 1.0)],   // C 고리
+            [1.53, vec4(0.60, 0.55, 0.46, 1.0)], [1.95, vec4(0.85, 0.77, 0.62, 1.0)],                // B 고리
+            [1.96, none], [2.02, none],                                                // 카시니 간극
+            [2.03, vec4(0.70, 0.64, 0.52, 1.0)], [2.27, vec4(0.62, 0.57, 0.47, 1.0)]                 // A 고리
+        ]
+    },
+    uranus: {
+        inner: 1.64, outer: 2.0,
+        bands: [
+            [1.64, none], [1.65, vec4(0.30, 0.30, 0.32, 0.6)], [1.67, none],
+            [1.85, none], [1.86, vec4(0.30, 0.30, 0.32, 0.5)], [1.88, none],
+            [1.96, none], [1.97, vec4(0.45, 0.45, 0.48, 0.9)], [2.0, vec4(0.45, 0.45, 0.48, 0.9)]
+        ]
+    },
+    neptune: {
+        inner: 1.7, outer: 2.5,
+        bands: [
+            [1.7, none], [1.71, vec4(0.28, 0.30, 0.38, 0.5)], [1.73, none],
+            [2.1, none], [2.11, vec4(0.28, 0.30, 0.38, 0.5)], [2.13, none],
+            [2.2, none], [2.21, vec4(0.35, 0.37, 0.45, 0.6)], [2.4, vec4(0.30, 0.32, 0.40, 0.4)],
+            [2.5, none]
+        ]
+    }
+};
+
 let orbits = {
     sun: {a: 0, e: 0, orbitalPeriod: 0, spin: 0, tilt: 7.25, rotationPeriod: 25.38, r: 695700000, colorFunc: elevationColor, type: "sun"},
     mercury: { a: 0.387, e: 0.206, orbitalPeriod: 87.97, minH: -5380, maxH: 4980, minColor: vec4(0.25, 0.23, 0.22, 1.0), maxColor: vec4(0.75, 0.72, 0.68, 1.0), tilt: 0.01, rotationPeriod: 58.65, r: 2439400, colorFunc: rockyPlanetColor, type: "rocky", id: 0 },
@@ -131,20 +162,19 @@ function triangle(a, b, c, orbit) {
     pointsArray.push(vec4(b[0], b[1], b[2], 1.0));
     pointsArray.push(vec4(c[0], c[1], c[2], 1.0));
 
-    normalsArray.push(a[0],a[1], a[2], 0.0);
-    normalsArray.push(b[0],b[1], b[2], 0.0);
-    normalsArray.push(c[0],c[1], c[2], 0.0);
+    normalsArray.push(vec4(a[0],a[1], a[2], 0.0));
+    normalsArray.push(vec4(b[0],b[1], b[2], 0.0));
+    normalsArray.push(vec4(c[0],c[1], c[2], 0.0));
 }
 
 function spherePoint(i, j, stacks, slices, r) {
     let lat = Math.PI * i / stacks;
     let lon = 2.0 * Math.PI * j / slices;
     let h = 1.0 + elevation[i][j % slices] / r;
-    let size = Math.pow(r / orbits.earth.r, 0.4);
 
-    return vec4(h * Math.sin(lat) * Math.cos(lon) * size,
-                h * Math.sin(lat) * Math.sin(lon) * size,
-                h * Math.cos(lat) * size,
+    return vec4(h * Math.sin(lat) * Math.cos(lon),
+                h * Math.sin(lat) * Math.sin(lon),
+                h * Math.cos(lat),
                 h);
 }
 
@@ -191,13 +221,54 @@ function orbitPosition(name, t) {
 function planetModelMatrix(name, t, size) {
     let p = orbitPosition(name, t);
     let spinDeg = 360 * (t / orbits[name].rotationPeriod % 1);   // MV.js는 도(degree) 단위
-    
+    size = size * Math.pow(orbits[name].r / orbits.earth.r, 0.4);
+
     orbitPos[orbits[name].id] = p;
 
     let m = translate(p[0], p[1], p[2]);
+    m = mult(m, rotate(orbits[name].tilt, vec3(0, 0, 1)));
     m = mult(m, rotate(spinDeg, vec3(0, 1, 0)));
     m = mult(m, scalem(size, size, size));
     return m;                       // 정점에는 오른쪽 행렬부터 적용됨
+}
+
+function ringColorAt(radiusRatio, bands) {
+    if (radiusRatio <= bands[0][0]) return bands[0][1];
+    for (let i = 1; i < bands.length; i++) {
+        if (radiusRatio <= bands[i][0]) {
+            let [r0, c0] = bands[i - 1];
+            let [r1, c1] = bands[i];
+            return mix(c0, c1, (radiusRatio - r0) / (r1 - r0));
+        }
+    }
+    return bands[bands.length - 1][1];
+}
+
+function addRingMesh(ringBands, segments = 128, rings = 64) {
+    let cnt = 0;
+    let p = (r, a) => vec4(r * Math.cos(a), 0, -r * Math.sin(a), 1.0);
+
+    for (let k = 0; k < rings; k++) {
+        let r0 = ringBands.inner + (ringBands.outer - ringBands.inner) * k / rings;
+        let r1 = ringBands.inner + (ringBands.outer - ringBands.inner) * (k + 1) / rings;
+        let c0 = ringColorAt(r0, ringBands.bands), c1 = ringColorAt(r1, ringBands.bands);   // 반지름별 색
+
+        for (let j = 0; j < segments; j++) {
+            let a0 = 2 * Math.PI * j / segments;
+            let a1 = 2 * Math.PI * (j + 1) / segments;
+
+            let verts = [[r0, a0, c0], [r1, a0, c1], [r1, a1, c1],
+                         [r0, a0, c0], [r1, a1, c1], [r0, a1, c0]];
+            for (let [r, a, c] of verts) {
+                cnt += 1;
+                pointsArray.push(p(r, a));
+                colorsArray.push(c);
+                normalsArray.push(vec4(0, 1, 0, 0));
+            }
+        }
+    }
+
+    return cnt;
 }
 
 function moveCamera(dx, dz) {
@@ -272,9 +343,17 @@ window.onload = function init(){
     gl.useProgram( program );
 
     for(let name in orbits){
+        let value = 0;
         let orbit = orbits[name];
-        cnt.push(sphere(72, 72, orbit));
+        value = sphere(72, 72, orbit);
+        if(Object.hasOwn(ringBands, name)){
+            value += addRingMesh(ringBands[name]);
+        }
+        cnt.push(value);
     }
+
+    let v = spherePoint(36, 36, 72, 72, orbits.neptune.r);
+console.log(Math.hypot(v[0], v[1], v[2]));   // 1 근처여야 함
 
     //vNormal
     let nBuffer = gl.createBuffer();
@@ -316,6 +395,9 @@ window.onload = function init(){
        "lightSpecular"),flatten(lightSpecular) );
     gl.uniform1f( gl.getUniformLocation(program,
        "shininess"),materialShininess );
+
+    console.log(ringColorAt(1.7, ringBands.saturn.bands));   // 알파가 1 근처여야 함
+    console.log(ringColorAt(1.2, ringBands.saturn.bands));
 
     setupCameraEvents();
     render();
@@ -389,6 +471,8 @@ function render(){
         gl.uniform1i(indexLoc, orbits[name].id);
         let modelMatrix = planetModelMatrix(name, t, 0.4);
         draw(viewMatrix, modelMatrix, projectionMatrix, sum, cnt[idx]);
+        // console.log(sum);
+        // console.log(cnt[idx]);
         sum += cnt[idx];
         idx += 1;
     }
