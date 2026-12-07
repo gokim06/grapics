@@ -81,6 +81,11 @@
         <script src="SolarSystem.js"></script>
     </head>
     <body>
+        <div>
+            frame per day: <input type="range" id="fpdSlider" min="1" max="100" step="1" value="40" class="slider" oninput="amount.value = this.value">
+            <output id="amount" for="fpdSlider">40</output>
+        </div>
         <canvas id="gl-canvas" width="512" height="512"></canvas>
+
     </body>
 </html>

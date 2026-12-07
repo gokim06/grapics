@@ -100,6 +100,9 @@ let lightSpecular = vec4( 1.0, 1.0, 1.0, 1.0 );
 // let materialSpecular = vec4( 0.8, 0.8, 0.8, 1.0 );
 let materialShininess = 20.0;
 
+let fpd = 40;
+let frame = 0;
+
 let modelViewMatrixLoc, projectionMatrixLoc, normalMatrixLoc, lightPositionLoc, ambientLoc;
 let occludersLoc, indexLoc;
 
@@ -417,12 +420,14 @@ window.onload = function init(){
     ambientLoc = gl.getUniformLocation(program, "lightAmbient");
     occludersLoc = gl.getUniformLocation(program, "occluders");
     selfIndexLoc = gl.getUniformLocation(program, "selfIndex");
-    gl.uniform4fv( gl.getUniformLocation(program,
-       "lightDiffuse"),flatten(lightDiffuse) );
-    gl.uniform4fv( gl.getUniformLocation(program,
-       "lightSpecular"),flatten(lightSpecular) );
-    gl.uniform1f( gl.getUniformLocation(program,
-       "shininess"),materialShininess );
+    gl.uniform4fv( gl.getUniformLocation(program, "lightDiffuse"),flatten(lightDiffuse) );
+    gl.uniform4fv( gl.getUniformLocation(program, "lightSpecular"),flatten(lightSpecular) );
+    gl.uniform1f( gl.getUniformLocation(program, "shininess"),materialShininess );
+
+    let fpdSlider = document.getElementById("fpdSlider");
+    fpdSlider.addEventListener('input', () => {
+        fpd = fpdSlider.value;
+    });
 
     setupCameraEvents();
     render();
@@ -461,11 +466,10 @@ let bottom = -len;
 
 let orbitName = ["mercury", "venus", "earth", "mars", "jupiter", "saturn", "uranus", "neptune"]
 
-let frame = 0;
 //1day: 20frame
 function render(){
     gl.clear( gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    t = frame / 1;
+    t = frame / 100;
 
     eye = vec3(at[0] + radius * Math.cos(phi) * Math.sin(theta),
            at[1] + radius * Math.sin(phi),
@@ -502,6 +506,6 @@ function render(){
         idx += 1;
     }
 
-    frame += 1;
+    frame += 100 / fpd;
     window.requestAnimFrame(render);
 }
