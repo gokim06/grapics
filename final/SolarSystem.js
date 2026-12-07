@@ -64,7 +64,6 @@ let ringBands = {
     }
 };
 
-console.log(elevation);
 let orbits = {
     sun: {a: 0, e: 0, orbitalPeriod: 0, spin: 0, tilt: 7.25, rotationPeriod: 25.38, r: 695700000, colorFunc: sunColor, type: "sun"},
     mercury: { a: 0.387, e: 0.206, orbitalPeriod: 87.97, minH: -5380, maxH: 4980, minColor: vec4(0.25, 0.23, 0.22, 1.0), maxColor: vec4(0.75, 0.72, 0.68, 1.0), tilt: 0.01, rotationPeriod: 58.65, r: 2439400, colorFunc: rockyPlanetColor, type: "rocky", id: 0, elevation: elevation_mercury },
@@ -403,9 +402,6 @@ window.onload = function init(){
        "lightSpecular"),flatten(lightSpecular) );
     gl.uniform1f( gl.getUniformLocation(program,
        "shininess"),materialShininess );
-
-    console.log(ringColorAt(1.7, ringBands.saturn.bands));   // 알파가 1 근처여야 함
-    console.log(ringColorAt(1.2, ringBands.saturn.bands));
 
     setupCameraEvents();
     render();
