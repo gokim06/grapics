@@ -64,12 +64,13 @@ let ringBands = {
     }
 };
 
+console.log(elevation);
 let orbits = {
-    sun: {a: 0, e: 0, orbitalPeriod: 0, spin: 0, tilt: 7.25, rotationPeriod: 25.38, r: 695700000, colorFunc: elevationColor, type: "sun"},
-    mercury: { a: 0.387, e: 0.206, orbitalPeriod: 87.97, minH: -5380, maxH: 4980, minColor: vec4(0.25, 0.23, 0.22, 1.0), maxColor: vec4(0.75, 0.72, 0.68, 1.0), tilt: 0.01, rotationPeriod: 58.65, r: 2439400, colorFunc: rockyPlanetColor, type: "rocky", id: 0 },
-    venus:   { a: 0.723, e: 0.007, orbitalPeriod: 224.70, minH: -2950, maxH: 11690, minColor: vec4(0.45, 0.22, 0.08, 1.0), maxColor: vec4(0.95, 0.78, 0.45, 1.0), tilt: 2.64, rotationPeriod: -243.02, r: 6051000, colorFunc: rockyPlanetColor, type: "rocky", id: 1 },
-    earth:   { a: 1.000, e: 0.017, orbitalPeriod: 365.26, tilt: 23.44, rotationPeriod: 0.997, r: 6371000, colorFunc: elevationColor, type: "earth", id: 2 },
-    mars:    { a: 1.524, e: 0.093, orbitalPeriod: 686.98, minH: -8070, maxH: 21130, minColor: vec4(0.35, 0.12, 0.07, 1.0), maxColor: vec4(0.90, 0.60, 0.40, 1.0), tilt: 25.19, rotationPeriod: 1.026, r: 3396000, colorFunc: rockyPlanetColor, type: "rocky", id: 3 },
+    sun: {a: 0, e: 0, orbitalPeriod: 0, spin: 0, tilt: 7.25, rotationPeriod: 25.38, r: 695700000, colorFunc: sunColor, type: "sun"},
+    mercury: { a: 0.387, e: 0.206, orbitalPeriod: 87.97, minH: -5380, maxH: 4980, minColor: vec4(0.25, 0.23, 0.22, 1.0), maxColor: vec4(0.75, 0.72, 0.68, 1.0), tilt: 0.01, rotationPeriod: 58.65, r: 2439400, colorFunc: rockyPlanetColor, type: "rocky", id: 0, elevation: elevation_mercury },
+    venus:   { a: 0.723, e: 0.007, orbitalPeriod: 224.70, minH: -2950, maxH: 11690, minColor: vec4(0.45, 0.22, 0.08, 1.0), maxColor: vec4(0.95, 0.78, 0.45, 1.0), tilt: 2.64, rotationPeriod: -243.02, r: 6051000, colorFunc: rockyPlanetColor, type: "rocky", id: 1, elevation: elevation_venus },
+    earth:   { a: 1.000, e: 0.017, orbitalPeriod: 365.26, tilt: 23.44, rotationPeriod: 0.997, r: 6371000, colorFunc: elevationColor, type: "earth", id: 2, elevation: elevation },
+    mars:    { a: 1.524, e: 0.093, orbitalPeriod: 686.98, minH: -8070, maxH: 21130, minColor: vec4(0.35, 0.12, 0.07, 1.0), maxColor: vec4(0.90, 0.60, 0.40, 1.0), tilt: 25.19, rotationPeriod: 1.026, r: 3396000, colorFunc: rockyPlanetColor, type: "rocky", id: 3, elevation: elevation_mars },
     jupiter: { a: 5.203, e: 0.048, orbitalPeriod: 4332.6, rotationPeriod: 0.414, tilt: 3.13,  r: 69911000, colorFunc: gasPlanetColor, type: "gas", bands: jupiterBands, id: 4 },
     saturn: { a: 9.537, e: 0.054, orbitalPeriod: 10759,  rotationPeriod: 0.444, tilt: 26.73, r: 58232000, colorFunc: gasPlanetColor, type: "gas", bands: saturnBands, id: 5 },
     uranus: { a: 19.19, e: 0.047, orbitalPeriod: 30687,  rotationPeriod: 0.718, tilt: 97.77, r: 25362000, colorFunc: gasPlanetColor, type: "gas", bands: uranusBands, id: 6 },
@@ -102,6 +103,11 @@ let materialShininess = 20.0;
 
 let modelViewMatrixLoc, projectionMatrixLoc, normalMatrixLoc, lightPositionLoc, ambientLoc;
 let occludersLoc, indexLoc;
+
+function sunColor(v, orbit){
+    if(Math.random() > 0.5) return vec4(1.0, 0.0, 0.0, 1.0);
+    return vec4(1.0, 1.0, 0.0, 1.0);
+}
 
 //지구 색
 function elevationColor(v, orbit) {
@@ -147,15 +153,15 @@ function gasPlanetColor(v, orbit){
     return bands[bands.length - 1][1];
 }
 
-function triangle(a, b, c, orbit) {
-    if(orbit.type == "sun"){
-        colorsArray.push(vec4(1.0, 0.0, 0.0, 1.0));
-        colorsArray.push(vec4(1.0, 0.0, 0.0, 1.0));
-        colorsArray.push(vec4(1.0, 0.0, 0.0, 1.0));
-    }else{
+function triangle(a, b, c, orbit, color) {
+    if(Object.hasOwn(orbit, "id")){
         colorsArray.push(orbit.colorFunc(a, orbit));
         colorsArray.push(orbit.colorFunc(b, orbit));
         colorsArray.push(orbit.colorFunc(c, orbit));
+    }else{
+        colorsArray.push(color);
+        colorsArray.push(color);
+        colorsArray.push(color);
     }
 
     pointsArray.push(vec4(a[0], a[1], a[2], 1.0));
@@ -167,10 +173,12 @@ function triangle(a, b, c, orbit) {
     normalsArray.push(vec4(c[0],c[1], c[2], 0.0));
 }
 
-function spherePoint(i, j, stacks, slices, r) {
+function spherePoint(i, j, stacks, slices, orbit) {
     let lat = Math.PI * i / stacks;
     let lon = 2.0 * Math.PI * j / slices;
-    let h = 1.0 + elevation[i][j % slices] / r;
+    let h = 1.0;
+    if(Object.hasOwn(orbit, "elevation"))
+        h = 1.0 + orbit.elevation[i][j % slices] / orbit.r;
 
     return vec4(h * Math.sin(lat) * Math.cos(lon),
                 h * Math.sin(lat) * Math.sin(lon),
@@ -182,17 +190,18 @@ function sphere(stacks, slices, orbit) {
     let cnt = 0;
     for (let i = 0; i < stacks; i++) {
         for (let j = 0; j < slices; j++) {
-            let a = spherePoint(i, j, stacks, slices, orbit.r);
-            let b = spherePoint(i + 1, j, stacks, slices, orbit.r);
-            let c = spherePoint(i + 1, j + 1, stacks, slices, orbit.r);
-            let d = spherePoint(i, j + 1, stacks, slices, orbit.r);
+            let a = spherePoint(i, j, stacks, slices, orbit);
+            let b = spherePoint(i + 1, j, stacks, slices, orbit);
+            let c = spherePoint(i + 1, j + 1, stacks, slices, orbit);
+            let d = spherePoint(i, j + 1, stacks, slices, orbit);
 
+            let color = orbit.colorFunc(a, orbit);
             if (i != stacks - 1){
-                triangle(a, b, c, orbit);
+                triangle(a, b, c, orbit, color);
                 cnt += 3;
             }
             if (i != 0){
-                triangle(a, c, d, orbit);
+                triangle(a, c, d, orbit, color);
                 cnt += 3;
             }
         }
@@ -343,17 +352,16 @@ window.onload = function init(){
     gl.useProgram( program );
 
     for(let name in orbits){
+        let stacks = 72;
+        if(name == "sun") stacks = 500;
         let value = 0;
         let orbit = orbits[name];
-        value = sphere(72, 72, orbit);
+        value = sphere(stacks, stacks, orbit);
         if(Object.hasOwn(ringBands, name)){
             value += addRingMesh(ringBands[name]);
         }
         cnt.push(value);
     }
-
-    let v = spherePoint(36, 36, 72, 72, orbits.neptune.r);
-console.log(Math.hypot(v[0], v[1], v[2]));   // 1 근처여야 함
 
     //vNormal
     let nBuffer = gl.createBuffer();
