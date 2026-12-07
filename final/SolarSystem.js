@@ -209,26 +209,35 @@ function sphere(stacks, slices, orbit) {
     return cnt;
 }
 
-// 공전각 theta(라디안) -> 궤도 위의 위치
 function ellipsePosition(a, e, theta) {
     let r = a * (1 - e * e) / (1 + e * Math.cos(theta));
-    return vec3(r * Math.cos(theta) * AU_SCALE,
-                0,
-                -r * Math.sin(theta) * AU_SCALE);   // +y에서 볼 때 반시계 방향
+    return vec3(r * Math.cos(theta) * AU_SCALE, 0, -r * Math.sin(theta) * AU_SCALE);
 }
 
-// t일 때 행성의 위치: 공전각이 시간에 비례
+function solveKepler(M, e) {
+    let E = e < 0.8 ? M : Math.PI;
+    for (let i = 0; i < 10; i++) {
+        let d = (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+        E -= d;
+        if (Math.abs(d) < 1e-8) break;
+    }
+    return E;
+}
+
 function orbitPosition(name, t) {
     let { a, e, orbitalPeriod } = orbits[name];
     if (a === 0) return vec3(0, 0, 0);
-    let theta = 2 * Math.PI * (t / orbitalPeriod % 1);
+
+    let M = 2 * Math.PI * (t / orbitalPeriod % 1);          // 평균 근점 이각
+    let E = solveKepler(M, e);                              // 이심 근점 이각
+    let theta = 2 * Math.atan2(Math.sqrt(1 + e) * Math.sin(E / 2), Math.sqrt(1 - e) * Math.cos(E / 2));   // 진근점 이각
     return ellipsePosition(a, e, theta);
 }
 
 // 모델 행렬: 크기 -> 자전 -> 궤도 위치로 이동
 function planetModelMatrix(name, t, size) {
     let p = orbitPosition(name, t);
-    let spinDeg = 360 * (t / orbits[name].rotationPeriod % 1);   // MV.js는 도(degree) 단위
+    let spinDeg = 360 * (t / orbits[name].rotationPeriod % 1);
     size = size * Math.pow(orbits[name].r / orbits.earth.r, 0.4);
 
     orbitPos[orbits[name].id] = p;
@@ -237,7 +246,7 @@ function planetModelMatrix(name, t, size) {
     m = mult(m, rotate(orbits[name].tilt, vec3(0, 0, 1)));
     m = mult(m, rotate(spinDeg, vec3(0, 1, 0)));
     m = mult(m, scalem(size, size, size));
-    return m;                       // 정점에는 오른쪽 행렬부터 적용됨
+    return m;
 }
 
 function ringColorAt(radiusRatio, bands) {
@@ -283,9 +292,7 @@ function moveCamera(dx, dz) {
     let horizontal = vec3(Math.cos(theta), 0, -Math.sin(theta));
     let vertical = vec3(-Math.sin(theta), 0, -Math.cos(theta));
 
-    at = vec3(at[0] + dx * horizontal[0] + dz * vertical[0],
-              at[1],
-              at[2] + dx * horizontal[2] + dz * vertical[2]);
+    at = vec3(at[0] + dx * horizontal[0] + dz * vertical[0], at[1], at[2] + dx * horizontal[2] + dz * vertical[2]);
 }
 
 function rotateCamera(dTheta, dPhi) {
@@ -334,6 +341,20 @@ function setupCameraEvents() {
         }
         e.preventDefault();
     });
+}
+
+function plus(a, b){
+    a[0] += b[0];
+    a[1] += b[1];
+    a[2] += b[2];
+    return a;
+}
+
+function div(a, b){
+    a[0] /= b;
+    a[1] /= b;
+    a[2] /= b;
+    return a;
 }
 
 window.onload = function init(){
@@ -444,7 +465,7 @@ let frame = 0;
 //1day: 20frame
 function render(){
     gl.clear( gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    t = frame / 20;
+    t = frame / 1;
 
     eye = vec3(at[0] + radius * Math.cos(phi) * Math.sin(theta),
            at[1] + radius * Math.sin(phi),
